@@ -21,13 +21,15 @@ export function registerLoginRoute(router: any) {
       return;
     }
 
-    const appid = process.env.APP_ID || process.env.DOUYIN_APP_ID;
-    const secret = process.env.APP_SECRET || process.env.DOUYIN_APP_SECRET;
+    const appid = `${process.env.APP_ID || process.env.DOUYIN_APP_ID || ""}`.trim();
+    const secret = `${process.env.APP_SECRET || process.env.DOUYIN_APP_SECRET || ""}`.trim();
     if (!appid || !secret) {
       ctx.status = 500;
       ctx.body = { message: "server missing APP_ID / APP_SECRET in env" };
       return;
     }
+
+    console.log("[login] jscode2session appid prefix:", appid.slice(0, 6), "len:", appid.length);
 
     try {
       // v2 必须用 POST + JSON；用 GET 会 404，小程序端会看到 502 + axios 404 文案
@@ -36,7 +38,10 @@ export function registerLoginRoute(router: any) {
         const resp = await axios.post(
           "https://developer.toutiao.com/api/apps/v2/jscode2session",
           { appid, secret, code },
-          { timeout: 10000, headers: { "Content-Type": "application/json" } }
+          {
+            timeout: 10000,
+            headers: { "Content-Type": "application/json;charset=utf-8" }
+          }
         );
         payload = resp.data as Record<string, unknown>;
       } catch {
